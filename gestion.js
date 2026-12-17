@@ -1,10 +1,7 @@
 const STORAGE_KEY='trufast-members-v1';
-const demoMembers=[
-  {id:'m1',name:'María Rodríguez',contact:'@mariafx',lastPayment:'2026-12-03',nextPayment:'2027-01-03',amount:30,notes:'Renovación mensual',status:'active'},
-  {id:'m2',name:'Carlos Méndez',contact:'@carlosgold',lastPayment:'2026-11-17',nextPayment:'2026-12-17',amount:30,notes:'',status:'active'},
-  {id:'m3',name:'Luis Andrade',contact:'@luistrade',lastPayment:'2026-11-08',nextPayment:'2026-12-08',amount:30,notes:'Avisar antes de retirar',status:'active'}
-];
-let members=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null')||demoMembers;
+const CLEAN_DATA_KEY='trufast-members-clean-v2';
+if(!localStorage.getItem(CLEAN_DATA_KEY)){localStorage.removeItem(STORAGE_KEY);localStorage.setItem(CLEAN_DATA_KEY,'1')}
+let members=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');
 const today=new Date(); today.setHours(0,0,0,0);
 const dateOnly=s=>{const d=new Date(`${s}T00:00:00`);d.setHours(0,0,0,0);return d};
 const fmt=s=>new Intl.DateTimeFormat('es-VE',{day:'2-digit',month:'short',year:'numeric'}).format(dateOnly(s));
@@ -21,8 +18,8 @@ function render(){
 }
 function addMonth(date){const d=dateOnly(date);d.setMonth(d.getMonth()+1);return d.toISOString().slice(0,10)}
 document.querySelector('#openAdd').addEventListener('click',()=>{document.querySelector('#memberForm').reset();document.querySelector('[name=lastPayment]').value=new Date().toISOString().slice(0,10);document.querySelector('#memberDialog').showModal()});
-document.querySelector('#memberForm').addEventListener('submit',e=>{if(e.submitter?.value==='cancel'){e.preventDefault();document.querySelector('#memberDialog').close();return}e.preventDefault();const data=Object.fromEntries(new FormData(e.target));members.unshift({id:crypto.randomUUID(),name:data.name,contact:data.contact,lastPayment:data.lastPayment,nextPayment:addMonth(data.lastPayment),amount:Number(data.amount),notes:data.notes,status:'active'});save();render();document.querySelector('#memberDialog').close()});
+document.querySelector('#memberDialog .dialog-close').addEventListener('click',()=>document.querySelector('#memberDialog').close());document.querySelector('#cancelMember').addEventListener('click',()=>document.querySelector('#memberDialog').close());document.querySelector('#memberForm').addEventListener('submit',e=>{e.preventDefault();if(!e.target.reportValidity())return;const data=Object.fromEntries(new FormData(e.target));members.unshift({id:crypto.randomUUID(),name:data.name,contact:data.contact,lastPayment:data.lastPayment,nextPayment:addMonth(data.lastPayment),amount:Number(data.amount),notes:data.notes,status:'active'});save();render();document.querySelector('#memberDialog').close()});
 document.addEventListener('click',e=>{const btn=e.target.closest('[data-action]');if(!btn)return;const m=members.find(x=>x.id===btn.dataset.id);if(!m)return;if(btn.dataset.action==='paid'){m.lastPayment=new Date().toISOString().slice(0,10);m.nextPayment=addMonth(m.lastPayment);m.status='active'}else if(btn.dataset.action==='remove'){if(m.status==='remove'){m.status='active'}else{m.status='remove'}}save();render()});
-document.querySelector('#search').addEventListener('input',render);document.querySelector('#filter').addEventListener('change',render);document.querySelector('#clearDemo').addEventListener('click',()=>{members=demoMembers.map(m=>({...m}));save();render()});render();
+document.querySelector('#search').addEventListener('input',render);document.querySelector('#filter').addEventListener('change',render);render();
 document.querySelectorAll('[data-tab]').forEach(link=>link.addEventListener('click',e=>{e.preventDefault();const tab=link.dataset.tab;document.querySelectorAll('[data-panel]').forEach(panel=>{panel.hidden=panel.dataset.panel!==tab});document.querySelectorAll('nav a[data-tab]').forEach(item=>item.classList.toggle('active',item.dataset.tab===tab));history.replaceState(null,'',`#${tab}`)}));
 const initialTab=location.hash==='#members'?'members':location.hash==='#alerts'?'alerts':location.hash==='#settings'?'settings':'overview';document.querySelector(`[data-tab="${initialTab}"]`)?.click();
